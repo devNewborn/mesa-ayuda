@@ -1,6 +1,6 @@
 <div>
     @auth
-    <h2>Hola {{ auth()->user()->name }}</h2>
+    <h2>Hola {{ auth()->user()->name }} - ({{ auth()->user()->role->label() }})</h2>
     <form action="{{ route('logout') }}" method="post">
         @csrf
         <button type="submit">Salir</button>
