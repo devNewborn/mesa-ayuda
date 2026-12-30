@@ -13,12 +13,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable('titulo', 'descripcion', 'prioridad', 'user_id')]
+#[Fillable(['titulo', 'descripcion', 'prioridad'])]
 #[UsePolicy(TicketPolicy::class)]
 class Ticket extends Model
 {
     use HasFactory;
     use SoftDeletes;
+
+    protected $attributes = [
+        'estado' => TicketStatus::Abierto->value,
+    ];
 
     protected function casts(): array
     {
@@ -32,7 +36,7 @@ class Ticket extends Model
     {
         match ($user->role) {
             RoleEnum::Admin => null,
-            RoleEnum::Agente => $query->where(fn($q) => $q->where('agent_id', $user->id)->orWhereNull('agent_id')),
+            RoleEnum::Agente => $query->where(fn ($q) => $q->where('agent_id', $user->id)->orWhereNull('agent_id')),
             RoleEnum::Cliente => $query->where('user_id', $user->id),
         };
     }

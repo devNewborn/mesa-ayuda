@@ -19,9 +19,10 @@ return new class extends Migration
             $table->foreignId('agent_id')->nullable()->constrained('users', 'id')->nullOnDelete();
             $table->string('titulo', 255);
             $table->text('descripcion');
-            $table->enum('estado', TicketStatus::cases());
-            $table->enum('prioridad', TicketPriority::cases());
+            $table->string('estado', 20)->default(TicketStatus::Abierto->value)->index();
+            $table->string('prioridad', 20)->default(TicketPriority::Media->value);
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

@@ -1,18 +1,20 @@
 <table>
     <thead>
-        <th>Titulo</th>
-        <th>Estado</th>
-        <th>Prioridad</th>
-        <th>Usuario</th>
-        <th>Agente</th>
-        <th>Acciones</th>
+        <tr>
+            <th>Titulo</th>
+            <th>Estado</th>
+            <th>Prioridad</th>
+            <th>Usuario</th>
+            <th>Agente</th>
+            <th>Acciones</th>
+        </tr>
     </thead>
     <tbody>
         @forelse($tickets as $ticket)
         <tr>
             <td>{{ $ticket->titulo }}</td>
-            <td>{{ $ticket->estado->value }}</td>
-            <td>{{ $ticket->prioridad }}</td>
+            <td>{{ $ticket->estado->label() }}</td>
+            <td>{{ $ticket->prioridad->label() }}</td>
             <td>{{ $ticket->creator->name }}</td>
             <td>{{ $ticket->agent?->name ?? 'No asignado' }}</td>
             <td>

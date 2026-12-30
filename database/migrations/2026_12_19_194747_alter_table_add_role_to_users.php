@@ -13,7 +13,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('role', 50)->default(RoleEnum::Cliente)->after('name');
+            $table->string('role', 50)->default(RoleEnum::Cliente->value)->after('name');
         });
     }
 

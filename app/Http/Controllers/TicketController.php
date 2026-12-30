@@ -5,14 +5,12 @@ namespace App\Http\Controllers;
 use App\Enums\RoleEnum;
 use App\Enums\TicketPriority;
 use App\Enums\TicketStatus;
+use App\Http\Requests\AssignTicketRequest;
 use App\Http\Requests\StoreTicketRequest;
-use App\Http\Requests\UpdateTicketRequest;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
 
 class TicketController extends Controller
 {
@@ -34,6 +32,7 @@ class TicketController extends Controller
     public function create()
     {
         Gate::authorize('create', Ticket::class);
+
         return view('ticket.create-form', ['priorities' => TicketPriority::cases()]);
     }
 
@@ -42,12 +41,8 @@ class TicketController extends Controller
      */
     public function store(StoreTicketRequest $request)
     {
-        Gate::authorize('create', Ticket::class);
-        $validated = $request->validated();
-        $validated['estado'] = TicketStatus::Abierto->value;
-        $validated['user_id'] = Auth::id();
-        // dd($validated);
-        Ticket::create($validated);
+        $request->user()->tickets()->create($request->validated());
+
         return redirect()->route('tickets.index')->with('message', 'Ticket registrado exitosamente');
     }
 
@@ -57,24 +52,13 @@ class TicketController extends Controller
     public function show(Ticket $ticket)
     {
         Gate::authorize('view', $ticket);
-        $agents = User::byRole(RoleEnum::Agente)->get();
+
+        $ticket->load(['creator', 'agent']);
+        $agents = Gate::allows('assign', $ticket)
+            ? User::byRole(RoleEnum::Agente)->get()
+            : collect();
+
         return view('ticket.detail', ['ticket' => $ticket, 'agents' => $agents]);
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Ticket $ticket)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(UpdateTicketRequest $request, Ticket $ticket)
-    {
-        //
     }
 
     /**
@@ -84,35 +68,40 @@ class TicketController extends Controller
     {
         Gate::authorize('delete', $ticket);
         $ticket->delete();
-        $message = 'Ticket borrado exitosamente';
-        return redirect()->route('tickets.index', $ticket)->with('message', $message);
+
+        return redirect()->route('tickets.index')->with('message', 'Ticket borrado exitosamente');
     }
 
     public function close(Ticket $ticket)
     {
         Gate::authorize('close', $ticket);
-        $message = 'Ticket cerrado exitosamente';
-        if ($ticket->estado->value !== TicketStatus::Cerrado->value) {
-            $ticket->estado = TicketStatus::Cerrado->value;
-            $ticket->save();
-        } else {
-            $message = 'Sin cambios';
+
+        if ($ticket->estado === TicketStatus::Cerrado) {
+            return redirect()->route('tickets.show', $ticket)->with('message', 'El ticket ya estaba cerrado. Sin cambios');
         }
-        return redirect()->route('tickets.show', $ticket)->with('message', $message);
+
+        $ticket->estado = TicketStatus::Cerrado;
+        $ticket->save();
+
+        return redirect()->route('tickets.show', $ticket)->with('message', 'Ticket cerrado exitosamente');
     }
 
-    public function assign(UpdateTicketRequest $request, Ticket $ticket)
+    public function assign(AssignTicketRequest $request, Ticket $ticket)
     {
-        Gate::authorize('assign', $ticket);
-        $message = 'Agente asignado correctamente';
-        $validated = $request->validated();
-        if ($ticket->agent_id != $validated['agent_id']) {
-            $ticket->agent_id = $validated['agent_id'];
-            $ticket->estado = TicketStatus::En_progreso->value;
-            $ticket->save();
-        } else {
-            $message = 'Sin cambios';
+        if ($ticket->estado === TicketStatus::Cerrado) {
+            return redirect()->route('tickets.show', $ticket)->with('message', 'No se puede asignar un agente a un ticket cerrado');
         }
-        return redirect()->route('tickets.show', $ticket)->with('message', $message);
+
+        $agentId = $request->integer('agent_id');
+
+        if ($ticket->agent_id === $agentId) {
+            return redirect()->route('tickets.show', $ticket)->with('message', 'Sin cambios');
+        }
+
+        $ticket->agent_id = $agentId;
+        $ticket->estado = TicketStatus::En_progreso;
+        $ticket->save();
+
+        return redirect()->route('tickets.show', $ticket)->with('message', 'Agente asignado correctamente');
     }
 }

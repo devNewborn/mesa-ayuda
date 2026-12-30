@@ -7,14 +7,14 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateTicketRequest extends FormRequest
+class AssignTicketRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        return $this->user()->isAdmin();
+        return $this->user()->can('assign', $this->route('ticket'));
     }
 
     /**
@@ -25,7 +25,7 @@ class UpdateTicketRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'agent_id' => ['required', Rule::exists('users', 'id')->where('role', RoleEnum::Agente->value)],
+            'agent_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', RoleEnum::Agente->value)],
         ];
     }
 }

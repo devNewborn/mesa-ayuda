@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Ticket;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class TicketSeeder extends Seeder
@@ -13,6 +12,10 @@ class TicketSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            return;
+        }
+
         Ticket::factory()->count(15)->create();
     }
 }

@@ -11,7 +11,7 @@
         <div>
             <label for="descripcion">Descripción</label>
             <br>
-            <textarea name="descripcion" id="descripcion" cols="30" rows="6"></textarea>
+            <textarea name="descripcion" id="descripcion" cols="30" rows="6">{{ old('descripcion') }}</textarea>
             @error('descripcion')
                 <div><span>{{ $message }}</span></div>
             @enderror
@@ -22,7 +22,7 @@
             <select name="prioridad" id="prioridad">
                 <option value="">Selecciona una opción</option>
                 @forelse($priorities as $priority)
-                <option value="{{ $priority->value }}">{{ $priority->label() }}</option>
+                <option value="{{ $priority->value }}" @selected(old('prioridad') === $priority->value)>{{ $priority->label() }}</option>
                 @empty
                 @endforelse
             </select>

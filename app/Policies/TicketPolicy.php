@@ -2,16 +2,13 @@
 
 namespace App\Policies;
 
-use App\Enums\RoleEnum;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
-use Illuminate\Support\Facades\Log;
 
 class TicketPolicy
 {
-
-    public function before(User $user, string $ability): bool|null
+    public function before(User $user, string $ability): ?bool
     {
         return $user->isAdmin() ? true : null;
     }
@@ -32,7 +29,7 @@ class TicketPolicy
         return (
             $user->id === $ticket->user_id
             || $user->id === $ticket->agent_id
-            || ($user->role->value === RoleEnum::Agente->value && is_null($ticket->agent_id))
+            || ($user->isAgent() && is_null($ticket->agent_id))
         )
             ? Response::allow()
             : Response::denyAsNotFound();
@@ -43,7 +40,7 @@ class TicketPolicy
      */
     public function create(User $user): bool
     {
-        return $user->role->value === RoleEnum::Cliente->value;
+        return $user->isClient();
     }
 
     /**
@@ -78,12 +75,12 @@ class TicketPolicy
         return false;
     }
 
-    public function close(User $user, Ticket $ticket)
+    public function close(User $user, Ticket $ticket): bool
     {
-        return $user->role->value === RoleEnum::Agente->value && ($ticket->agent_id === $user->id);
+        return $user->isAgent() && $ticket->agent_id === $user->id;
     }
 
-    public function assign(User $user, Ticket $ticket)
+    public function assign(User $user, Ticket $ticket): bool
     {
         return false;
     }

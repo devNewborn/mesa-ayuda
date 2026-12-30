@@ -8,12 +8,8 @@ enum TicketPriority: string
     case Media = 'media';
     case Alta = 'alta';
 
-    public function label()
+    public function label(): string
     {
-        return match ($this) {
-            self::Baja => ucfirst(self::Baja->value),
-            self::Media => ucfirst(self::Media->value),
-            self::Alta => ucfirst(self::Alta->value),
-        };
+        return ucfirst($this->value);
     }
 }
